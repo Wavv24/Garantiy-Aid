@@ -1,0 +1,67 @@
+diff --git a/backend/src/sms.ts b/backend/src/sms.ts
+index e506694..8eeb1da 100644
+--- a/backend/src/sms.ts
++++ b/backend/src/sms.ts
+@@ -114,7 +114,9 @@ function sendThroughSemaphore(apiKey: string, senderName: string | undefined, co
+       console.error(`Semaphore did not accept the SMS (HTTP ${response.status}${status ? `, ${status}` : ""}): ${providerReason(raw, apiKey)}`);
+       throw new Error("SMS_REJECTED");
+     }
+-    const sent = String(first.code ?? code);
++    const returnedCode = first.code ?? code;
++    const sent = typeof returnedCode === "number" && Number.isInteger(returnedCode) && returnedCode >= 0 && returnedCode <= 999999
++      ? String(returnedCode).padStart(6, "0") : String(returnedCode);
+     if (!/^\d{6}$/.test(sent)) {
+       console.error("Semaphore returned an unexpected code format.");
+       throw new Error("SMS_REJECTED");
+diff --git a/backend/test/office-link.integration.ts b/backend/test/office-link.integration.ts
+index 24aec2f..95aaf1c 100644
+--- a/backend/test/office-link.integration.ts
++++ b/backend/test/office-link.integration.ts
+@@ -70,7 +70,7 @@ test("a verified sign-up sends its registration, and each staff decision becomes
+     const verified = await call("/auth/otp/verify", "POST", { contactNumber, purpose: "register", code: registered.body.data.developmentOtp });
+     assert.equal(verified.status, 200);
+     const token = verified.body.data.accessToken as string;
+-    assert.deepEqual(office.posts, [{ firstName: "Maria", middleName: "Cruz", lastName: "Santos", birthDate: "1990-01-12", barangayId: officeBarangayId }]);
++    assert.deepEqual([...office.posts], [{ firstName: "Maria", middleName: "Cruz", lastName: "Santos", birthDate: "1990-01-12", barangayId: officeBarangayId }]);
+ 
+     const pending = await call("/beneficiaries/me/office-link", "GET", undefined, token);
+     assert.equal(pending.body.data.status, "pending");
+diff --git a/backend/test/sms.integration.ts b/backend/test/sms.integration.ts
+index 30a8b95..f45d048 100644
+--- a/backend/test/sms.integration.ts
++++ b/backend/test/sms.integration.ts
+@@ -14,8 +14,9 @@ globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+   if (String(url).startsWith("https://api.semaphore.co/")) {
+     if (semaphoreDown) return new Response("{}", { status: 500 });
+     const body = init!.body as URLSearchParams;
+-    texts.push({ number: body.get("number")!, code: body.get("code")! });
+-    return new Response(JSON.stringify([{ message_id: texts.length, status: "Pending", code: Number(body.get("code")) }]), { status: 200 });
++    const sentCode = "012345";
++    texts.push({ number: body.get("number")!, code: sentCode });
++    return new Response(JSON.stringify([{ message_id: texts.length, status: "Pending", code: Number(sentCode) }]), { status: 200 });
+   }
+   return realFetch(url, init);
+ }) as typeof fetch;
+diff --git a/backend/test/sms.test.ts b/backend/test/sms.test.ts
+index 0186ce7..da1e644 100644
+--- a/backend/test/sms.test.ts
++++ b/backend/test/sms.test.ts
+@@ -77,10 +77,17 @@ test("a code is sent through the OTP route and the code Semaphore sent is the on
+   assert.equal(seen!.body.get("sendername"), "GarantiyAid");
+ });
+ 
++test("numeric Semaphore replies retain leading zeroes in six-digit codes", async () => {
++  for (const code of [0, 12345, 654321]) {
++    assert.equal(await sendOtpSms(settings, "+639171234567", "123456", reply(200, [{ status: "Pending", code }])), String(code).padStart(6, "0"));
++  }
++});
++
+ test("rejections, errors and odd replies become one safe message", async () => {
+   for (const send of [
+     reply(200, [{ status: "Failed" }]), reply(401, { apikey: ["invalid"] }), reply(200, []),
+-    reply(200, [{ status: "Pending", code: "12ab" }]), async () => { throw new TypeError("network"); },
++    ...["12ab", "12345", -1, 1.25, 1000000].map(code => reply(200, [{ status: "Pending", code }])),
++    async () => { throw new TypeError("network"); },
+   ]) {
+     await assert.rejects(sendOtpSms(settings, "+639171234567", "123456", send as typeof fetch), (error) => error instanceof ApiError && error.code === "SMS_FAILED");
+   }

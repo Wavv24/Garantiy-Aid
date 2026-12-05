@@ -34,7 +34,7 @@ import {
   Txt,
 } from '../components';
 import { peso, signedPeso, useDemo } from '../state';
-import { ApiRequestError, logout, type WalletTransaction, type ClaimRecord, type CurrentClaim } from '../api';
+import { ApiRequestError, IS_SHARED_BACKEND, logout, type WalletTransaction, type ClaimRecord, type CurrentClaim } from '../api';
 import {
   formatDate,
   formatDateTime,
@@ -516,11 +516,11 @@ export function ProfileScreen() {
           icon={UserRound}
           onPress={() => go('edit-profile')}
         />
-        <MenuRow
-          title={t('Change password', 'Usba ang password')}
+        {IS_SHARED_BACKEND && <MenuRow
+          title={beneficiary?.signInEmail ? t('Change password', 'Usba ang password') : t('Add email sign-in', 'Idugang ang email sign-in')}
           icon={ShieldCheck}
-          onPress={() => go('change-password')}
-        />
+          onPress={() => beneficiary?.signInEmail ? go('change-password') : flow('email-setup')}
+        />}
         <MenuRow
           title={t('Notification settings', 'Mga setting sa pahibalo')}
           icon={Bell}
@@ -549,16 +549,18 @@ export function ProfileScreen() {
           try {
             if (accessToken) await logout(accessToken);
             await reset();
-            router.replace('/');
+            router.replace('/flow/login');
           } catch (error) {
             if (error instanceof ApiRequestError && error.status === 401) {
               await reset();
-              router.replace('/');
+              router.replace('/flow/login');
               return;
             }
             setLogoutError(
               error instanceof ApiRequestError
-                ? error.message
+                ? error.code === 'NETWORK_ERROR'
+                  ? t('We could not confirm sign-out. You are still signed in on this device. Reconnect and try again.', 'Wala makumpirma ang pag-log out. Naka-log in pa ka niini nga device. Konekta ug sulayi pag-usab.')
+                  : error.message
                 : t('Could not log out. Try again.', 'Wala maka-log out. Sulayi pag-usab.'),
             );
           } finally {

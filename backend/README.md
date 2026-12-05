@@ -1,6 +1,6 @@
 # Garantiy-Aid backend
 
-This is the real-data API for the beneficiary mobile app. It implements account access, the signed-in beneficiary profile, program enrollments, the next assigned distribution schedule, scoped QR claim-pass issuance, read-only claim and assistance-ledger history, and saved in-app notifications. Data is stored in PostgreSQL through Prisma.
+This standalone API is for local demonstrations. The app and staff website share accounts and assistance records through the [shared backend](../mobile/docs/shared-backend-integration.md), which also owns beneficiary email sign-in. The standalone database and migrations are separate from the staff database.
 
 ## Run locally
 

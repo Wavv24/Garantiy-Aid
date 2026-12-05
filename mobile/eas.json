@@ -4,10 +4,25 @@
       "developmentClient": true,
       "distribution": "internal"
     },
+    "local-staff": {
+      "distribution": "internal",
+      "environment": "development",
+      "env": {
+        "GARANTIYAID_LOCAL_STAFF_BUILD": "1",
+        "EXPO_PUBLIC_API_URL": "http://127.0.0.1:4000/api/v1/mobile"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "environment": "preview",
       "channel": "preview",
+      "env": {
+        "GARANTIYAID_REQUIRE_HOSTED_API": "1",
+        "EXPO_PUBLIC_PREVIEW_TEST_PHONE": "1"
+      },
       "android": {
         "buildType": "apk"
       }

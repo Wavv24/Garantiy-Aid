@@ -9,7 +9,7 @@ const { once } = require('node:events');
 const { pathToFileURL } = require('node:url');
 
 test('mobile support reaches the scoped staff queue, saves replies and resolution, isolates owners and safely replays retries', async () => {
-  const shared = path.resolve(__dirname, '../../shared-backend');
+  const shared = path.resolve(process.env.GARANTIYAID_SHARED_BACKEND_DIR || path.join(__dirname, '../../shared-backend'));
   require(path.join(shared, 'node_modules/dotenv')).config({ path: path.join(shared, '.env'), quiet: true });
   assert.equal(new URL(process.env.DATABASE_URL).port, '51244', 'Use isolated PostgreSQL 51244.');
   process.env.AUTH_RATE_LIMIT_PER_15_MINUTES = '100'; process.env.CHATBOT_RATE_LIMIT_PER_15_MINUTES = '200';

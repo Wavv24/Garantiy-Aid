@@ -7,8 +7,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { BiometricConsentScreen, BiometricEnrollmentScreen } from './biometrics';
+import { EmailLogin, EmailReset, EmailSetup } from './password-auth';
 import { StatusBar } from 'expo-status-bar';
 import {
   ArrowLeft,
@@ -36,8 +37,10 @@ import {
 import { useDemo } from '../state';
 import { BarangayPicker } from '../barangay-picker';
 import { BirthDatePicker } from '../birth-date-picker';
+import { IS_TEST_PHONE_PREVIEW, phoneFieldError } from '../phone';
 import {
   ApiRequestError,
+  IS_SHARED_BACKEND,
   getBarangays,
   registerBeneficiary,
   requestOtp,
@@ -510,7 +513,16 @@ function AccountAddress() {
 }
 
 export function EntryFlow() {
-  const { step } = useLocalSearchParams<{ step: string }>();
+  const { step, signup } = useLocalSearchParams<{ step: string; signup?: string }>();
+  const { accessToken, beneficiary } = useDemo();
+  if (['email-setup', 'consent', 'capture', 'face-success'].includes(step) && !accessToken) return <Redirect href="/flow/login" />;
+  if (step === 'email-setup' && IS_SHARED_BACKEND) {
+    return beneficiary?.signInEmail ? <Redirect href={signup === '1' ? '/flow/consent' : '/(tabs)/profile'} /> : <EmailSetup />;
+  }
+  if (IS_SHARED_BACKEND && (step === 'email-login' || step === 'email-reset')) {
+    if (accessToken) return <Redirect href="/(tabs)/home" />;
+    return step === 'email-login' ? <EmailLogin /> : <EmailReset />;
+  }
   if (step === 'mobile-number' || step === 'login')
     return <PhoneEntry key={step} login={step === 'login'} />;
   if (step === 'account-info') return <AccountSetup />;
@@ -533,15 +545,11 @@ function PhoneEntry({ login }: { login: boolean }) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const sendingCode = useRef(false);
+  const validation = phoneFieldError(value, t);
   const send = async () => {
     if (sendingCode.current) return;
-    if (!/^9\d{9}$/.test(value)) {
-      setError(
-        t(
-          'Enter a valid 10-digit number starting with 9.',
-          'Isulod ang 10 ka numero nga nagsugod sa 9.',
-        ),
-      );
+    if (validation) {
+      setError('phone-format');
       return;
     }
     sendingCode.current = true;
@@ -610,11 +618,15 @@ function PhoneEntry({ login }: { login: boolean }) {
       footer={
         <>
           <Button onPress={send} loading={loading}>
-            {login
+            {IS_TEST_PHONE_PREVIEW ? t('Show test code', 'Ipakita ang test code') : login
               ? t('Send Login Code', 'Ipadala ang Login Code')
               : t('Send Code', 'Ipadala ang Code')}
           </Button>
           {login ? (
+            <>
+            {IS_SHARED_BACKEND && <Button variant="outline" disabled={loading} onPress={() => flow('email-login')}>
+              {t('Log in with email', 'Log in gamit ang email')}
+            </Button>}
             <Pressable
               accessibilityRole="button"
               style={s.textLink}
@@ -627,7 +639,8 @@ function PhoneEntry({ login }: { login: boolean }) {
                 )}
               </Txt>
             </Pressable>
-          ) : (
+            </>
+          ) : !IS_TEST_PHONE_PREVIEW && (
             <Txt variant="small" style={{ textAlign: 'center' }}>
               {t(
                 'By continuing, you agree to receive account verification messages when this app is connected.',
@@ -646,9 +659,11 @@ function PhoneEntry({ login }: { login: boolean }) {
         <Txt variant="title">
           {login
             ? t('Welcome back', 'Maayong pagbalik')
-            : t('Enter your mobile\nnumber', 'Isulod imong numero\nsa cellphone')}
+            : IS_TEST_PHONE_PREVIEW
+              ? t('Verify your demo account', 'I-verify ang imong demo account')
+              : t('Enter your mobile\nnumber', 'Isulod imong numero\nsa cellphone')}
         </Txt>
-        <Txt style={{ color: c.muted }}>
+        {(login || !IS_TEST_PHONE_PREVIEW) && <Txt style={{ color: c.muted }}>
           {login
             ? t(
                 'Log in to view your schedule or claim your assistance.',
@@ -658,7 +673,7 @@ function PhoneEntry({ login }: { login: boolean }) {
                 'GarantiyAid uses your mobile number to send your schedule and claim codes.',
                 'Gigamit sa GarantiyAid ang imong numero aron ipadala ang iskedyul ug claim codes.',
               )}
-        </Txt>
+        </Txt>}
       </View>
       {login && (
         <>
@@ -700,14 +715,14 @@ function PhoneEntry({ login }: { login: boolean }) {
           setValue(text);
           setError('');
         }}
-        error={error}
+        error={error === 'phone-format' ? validation : error}
       />
-      <Notice>
+      {!IS_TEST_PHONE_PREVIEW && <Notice>
         {t(
           'Your verification code expires after five minutes. Keep it private.',
           'Ma-expire ang imong verification code human sa lima ka minuto. Ayaw kini ipaambit.',
         )}
-      </Notice>
+      </Notice>}
     </Page>
   );
 }
@@ -743,7 +758,9 @@ function OTP() {
             try {
               const result = await verifyOtp(phone, purpose, code);
               await startSession(result.accessToken, result.beneficiary);
-              intent === 'login' ? router.replace('/(tabs)/home') : flow('consent');
+              if (intent === 'login') router.replace('/(tabs)/home');
+              else if (IS_SHARED_BACKEND) flow('email-setup', { signup: '1' });
+              else flow('consent');
             } catch (requestError) {
               setError(
                 requestError instanceof ApiRequestError

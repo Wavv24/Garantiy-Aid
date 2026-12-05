@@ -31,6 +31,7 @@ import {
 import Svg, { Path, Circle } from 'react-native-svg';
 import { colors as c, fonts } from './theme';
 import { useDemo } from './state';
+import { IS_TEST_PHONE_PREVIEW } from './phone';
 
 export function Txt({
   variant = 'body',
@@ -342,29 +343,40 @@ export function PhoneField({
   editable?: boolean;
 }) {
   const { t } = useDemo();
+  const label = IS_TEST_PHONE_PREVIEW
+    ? t('Test mobile number', 'Test nga numero sa cellphone')
+    : t('Mobile number', 'Numero sa cellphone');
+  const hint = IS_TEST_PHONE_PREVIEW ? t(
+    'Enter 900000 followed by four digits. The code appears on the next screen. No SMS is sent.',
+    'Isulod ang 900000 ug upat pa ka numero. Makita ang code sa sunod nga screen. Walay SMS nga ipadala.',
+  ) : undefined;
+  const hintId = React.useId();
   return (
     <View style={{ gap: 8 }}>
-      <Txt variant="label">{t('Mobile number', 'Numero sa cellphone')}</Txt>
+      <Txt variant="label">{label}</Txt>
+      {hint && <Txt variant="small" nativeID={hintId}>{hint}</Txt>}
       <View style={styles.row}>
         <View style={styles.countryCode}>
           <Txt variant="label">+63</Txt>
         </View>
         <TextInput
-          accessibilityLabel={t('Mobile number', 'Numero sa cellphone')}
-          autoComplete="tel-national"
+          accessibilityLabel={label}
+          accessibilityHint={Platform.OS === 'web' ? undefined : hint}
+          aria-describedby={Platform.OS === 'web' && hint ? hintId : undefined}
+          autoComplete={IS_TEST_PHONE_PREVIEW ? 'off' : 'tel-national'}
           editable={editable}
-          textContentType="telephoneNumber"
+          textContentType={IS_TEST_PHONE_PREVIEW ? 'none' : 'telephoneNumber'}
           keyboardType="phone-pad"
           value={value}
           onChangeText={(text) => onChangeText(text.replace(/\D/g, '').slice(0, 10))}
           maxLength={10}
-          placeholder="9XX XXX XXXX"
+          placeholder={IS_TEST_PHONE_PREVIEW ? '9000001234' : '9XX XXX XXXX'}
           placeholderTextColor={c.muted}
           style={[styles.input, { flex: 1, borderColor: error ? c.error : c.primary }]}
         />
       </View>
       {error ? (
-        <Txt variant="small" style={{ color: c.error }}>
+        <Txt accessibilityRole="alert" accessibilityLiveRegion="polite" variant="small" style={{ color: c.error }}>
           {error}
         </Txt>
       ) : null}

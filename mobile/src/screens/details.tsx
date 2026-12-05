@@ -3,10 +3,12 @@ import { SupportContent } from './support';
 import { DocumentChecklist } from './document-checklist';
 import { DocumentPreview } from './document-preview';
 import { BiometricPrivacy } from './biometrics';
+import { ChangePassword } from './password-auth';
 import { BarangayPicker } from '../barangay-picker';
+import { IS_TEST_PHONE_PREVIEW, phoneFieldError } from '../phone';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
 import QRCode from 'react-native-qrcode-svg';
 import {
@@ -57,7 +59,8 @@ import { s as mainStyles } from './main';
 
 export function DetailScreen() {
   const { page: screen } = useLocalSearchParams<{ page: string }>();
-  const { t } = useDemo();
+  const { t, accessToken } = useDemo();
+  if (!accessToken && screen !== 'reset-password' && screen !== 'face-login') return <Redirect href="/flow/login" />;
   const definitions: Record<
     string,
     { title: string; content: React.ReactNode; active?: string }
@@ -96,7 +99,7 @@ export function DetailScreen() {
     },
     'change-password': {
       title: t('Change password', 'Usba ang password'),
-      content: <Password />,
+      content: <ChangePassword />,
       active: 'profile',
     },
     'notification-settings': {
@@ -684,6 +687,7 @@ function Recovery() {
   const [sending, setSending] = useState(false);
   const busy = useRef(false);
   const active = useRef(true);
+  const validation = phoneFieldError(value, t);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   return (
     <>
@@ -705,26 +709,21 @@ function Recovery() {
           setValue(s);
           setError('');
         }}
-        error={error}
+        error={error === 'phone-format' ? validation : error}
         editable={!sending}
       />
-      <Notice>
+      {!IS_TEST_PHONE_PREVIEW && <Notice>
         {t(
           'Verify access to your registered number with a six-digit code. If you no longer have that number, contact your barangay facilitator.',
           'I-verify ang imong rehistradong numero gamit ang unom ka numero nga code. Kon wala na nimo ang numero, kontaka ang imong barangay facilitator.',
         )}
-      </Notice>
+      </Notice>}
       <Button
         loading={sending}
         onPress={async () => {
           if (busy.current) return;
-          if (!/^9\d{9}$/.test(value)) {
-            setError(
-              t(
-                'Enter a 10-digit number starting with 9.',
-                'Isulod ang 10 ka numero nga nagsugod sa 9.',
-              ),
-            );
+          if (validation) {
+            setError('phone-format');
             return;
           }
           busy.current = true;
@@ -744,7 +743,7 @@ function Recovery() {
           }
         }}
       >
-        {t('Send verification code', 'Ipadala ang verification code')}
+        {IS_TEST_PHONE_PREVIEW ? t('Show test code', 'Ipakita ang test code') : t('Send verification code', 'Ipadala ang verification code')}
       </Button>
       <Button variant="outline" onPress={() => router.replace('/flow/login')}>
         {t('Back to login', 'Balik sa login')}
@@ -893,24 +892,6 @@ function ProfileForm({ beneficiary }: { beneficiary: Beneficiary }) {
           'Ang pag-usab sa numero kinahanglan og laing verification. Para sa koreksyon sa petsa sa pagkatawo o sekso, kontaka ang facilitator.',
         )}
       </Notice>
-    </>
-  );
-}
-function Password() {
-  const { t } = useDemo();
-  return (
-    <>
-      <Logo size={38} />
-      <Txt variant="title">{t('Secure your account', 'Siguroha ang imong account')}</Txt>
-      <Notice>
-        {t(
-          'This design uses phone-number login codes. Password changes will be available if your team adds password authentication to the backend.',
-          'Kini nga design naggamit sa phone login codes. Magamit ang pag-usab sa password kon idugang sa backend.',
-        )}
-      </Notice>
-      <Button onPress={() => go('reset-password')}>
-        {t('Recover my account', 'Irecover akong account')}
-      </Button>
     </>
   );
 }

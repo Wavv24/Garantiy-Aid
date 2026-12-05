@@ -9,7 +9,7 @@ const { once } = require('node:events');
 const { pathToFileURL } = require('node:url');
 
 test('mobile consent is owned, persistent, revocable, and used by facilitator enrollment without exposing templates', async () => {
-  const shared = path.resolve(__dirname, '../../shared-backend');
+  const shared = path.resolve(process.env.GARANTIYAID_SHARED_BACKEND_DIR || path.join(__dirname, '../../shared-backend'));
   require(path.join(shared, 'node_modules/dotenv')).config({ path: path.join(shared, '.env'), quiet: true });
   assert.equal(new URL(process.env.DATABASE_URL).port, '51244', 'Use the isolated migrated test database on port 51244.');
   process.env.BIOMETRIC_PROCESSOR_MODE = 'SIMULATED';

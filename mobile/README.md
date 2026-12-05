@@ -2,7 +2,7 @@
 
 React Native + Expo beneficiary frontend built from Ronan's Figma mobile designs.
 
-The commands below use the standalone mobile API. For staff document review, published schedules, QR verification, recorded releases, and automatic notifications, follow the [shared-backend integration guide](docs/shared-backend-integration.md). It includes the patch order and database setup for staff backend version 4.0.
+Use the [team backend setup](docs/team-backend-v5.md) to share accounts, schedules, claims and notifications with the staff website. The standalone API on port 3000 is available as a separate demo with its own records.
 
 On a physical Android phone, we verified schedule push delivery, tapping through to the matching update, registration removal on logout, and automatic registration on sign-in. Use the [Android phone alerts guide](docs/push-notifications.md) for the development APK and shared API setup. See [remaining work](docs/remaining-work.md) for provider setup, device checks, and deployment.
 
@@ -10,7 +10,7 @@ See the capstone checklists for [account access](docs/account-access-checklist.m
 
 ## Run in the browser
 
-Start the [backend API](../backend/README.md) first. From the repository root, open another PowerShell terminal:
+Start the [team backend](docs/team-backend-v5.md) first. From the repository root, open another PowerShell terminal:
 
 ```powershell
 cd mobile
@@ -18,13 +18,13 @@ npm install
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Set `EXPO_PUBLIC_API_URL=http://127.0.0.1:3000` in `mobile/.env`, then run:
+Set `EXPO_PUBLIC_API_URL=http://127.0.0.1:4000/api/v1/mobile` in `mobile/.env`, then run:
 
 ```powershell
 npm run web -- --port 8765
 ```
 
-Open `http://127.0.0.1:8765`. Port `8765` matches the backend's configured browser origins. Keep an existing environment file and restart Expo whenever its API URL changes. The development OTP appears on the verification screen and in the backend terminal because SMS delivery is not connected yet.
+Open `http://127.0.0.1:8765`. Allow this origin in the backend's `CORS_ORIGIN`. Restart Expo whenever its API URL changes. In the isolated demo, the development OTP appears on the verification screen; no text is sent.
 
 ## Run on your phone or emulator
 
@@ -32,31 +32,30 @@ Set `EXPO_PUBLIC_API_URL` in `mobile/.env` for the target device:
 
 | Target | API URL |
 | --- | --- |
-| Browser on this computer | `http://127.0.0.1:3000` |
-| Android Studio emulator | `http://10.0.2.2:3000` |
-| Expo Go on a physical phone | `http://<computer-LAN-IP>:3000` |
+| Browser on this computer | `http://127.0.0.1:4000/api/v1/mobile` |
+| Android Studio emulator | `http://10.0.2.2:4000/api/v1/mobile` |
+| Hosted Android preview | `https://<team-api-domain>/api/v1/mobile` |
 
-For Expo Go, use the computer's actual LAN address, keep the phone and computer on the same Wi-Fi, and run `npm start` from `mobile/`. Open Expo Go on Android and scan the terminal's QR code. Use an Expo Go version compatible with this SDK 57 project.
-
-The API must remain running on the computer. The phone must be able to reach its LAN address on port `3000`. The private `.env` file is ignored by Git.
+The current local demo listens on this computer only. A phone on a different network needs a hosted API and a build configured for it. The private `.env` file is ignored by Git.
 
 On the shared backend, open Profile > Face verification to save consent and view the facilitator's enrollment record. Face capture takes place with the barangay facilitator; mobile does not request camera access. Security & Privacy supports confirmed consent withdrawal. The current local processor is SIMULATED; real matching and physical-device checks remain pending. These endpoints are unavailable on the original port-3000 backend. See [biometrics setup](docs/biometrics-setup.md).
 
 ## Update the Android preview
 
-From `mobile/`, build and install the first APK that supports EAS Update:
+From `mobile/`, build and install the first APK that supports EAS Update. Repeat this when you change native dependencies, the Expo SDK, or the system splash screen:
 
 ```powershell
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-For later changes to screens, text, or JavaScript, publish to the same preview channel and environment:
+For later changes to screens, text, or JavaScript, use EAS Update. This skips the Android build queue and updates the compatible APK that testers already installed. Run this in PowerShell from `mobile/`:
 
 ```powershell
+$env:EXPO_PUBLIC_PREVIEW_TEST_PHONE = '1'
 npx eas-cli@latest update --platform android --channel preview --environment preview --message "Describe the change"
 ```
 
-The preview environment supplies the hosted `EXPO_PUBLIC_API_URL` for both commands. On the phone, open the preview with an internet connection, then close and reopen it after the update downloads. Use a new APK when upgrading Expo SDK or changing native dependencies. The fingerprint runtime policy serves updates only to compatible builds.
+The Expo `preview` environment supplies the hosted `EXPO_PUBLIC_API_URL`. The phone flag is required for the consultation API, which displays test codes instead of sending SMS. Publish from the same project setup and locked dependencies used to build the APK. If the runtime fingerprint shown after publishing differs from the APK's runtime, that APK will skip the update. Launch GarantiyAid while online and reopen it after the update downloads. For quick checks while developing, use `npm run web` or an existing Android development build with `npx expo start --dev-client`.
 
 ## Implemented frontend
 

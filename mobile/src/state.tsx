@@ -7,6 +7,7 @@ import {
   getNotifications,
   markNotificationRead,
   updateProfile,
+  verifySignInEmail,
   getDocuments,
   uploadDocument,
   getBiometrics,
@@ -52,6 +53,7 @@ type DemoState = {
   accessToken: string;
   beneficiary: Beneficiary | null;
   saveProfile: (input: ProfileUpdate) => Promise<Beneficiary | null>;
+  enableEmailSignIn: (email: string, code: string, password: string) => Promise<boolean>;
   documents: BeneficiaryDocument[] | null;
   documentsLoading: boolean;
   documentsError: boolean;
@@ -400,6 +402,19 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         accessToken,
         beneficiary,
         saveProfile,
+        enableEmailSignIn: async (email, code, password) => {
+          if (!accessToken || renderedSessionVersion !== sessionVersion.current) return false;
+          try {
+            const profile = await verifySignInEmail(accessToken, email, code, password);
+            if (renderedSessionVersion !== sessionVersion.current) return false;
+            applyBeneficiary(profile);
+            return true;
+          } catch (error) {
+            if (renderedSessionVersion !== sessionVersion.current) return false;
+            if (error instanceof ApiRequestError && error.status === 401) await reset();
+            throw error;
+          }
+        },
         documents,
         documentsLoading,
         documentsError,

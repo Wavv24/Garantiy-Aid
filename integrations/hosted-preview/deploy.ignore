@@ -1,0 +1,16 @@
+.git/
+.github/
+.agents/
+.claude/
+.windsurf/
+.env
+.env.*
+/node_modules/
+src/generated/
+uploads/
+backups/
+recovery/
+*.log
+*.dump
+*.enc
+field-key.json

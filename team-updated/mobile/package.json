@@ -1,0 +1,65 @@
+{
+  "name": "garantiyaid-mobile",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@mediapipe/tasks-vision": "0.10.32",
+    "expo": "~57.0.32",
+    "expo-camera": "~57.0.6",
+    "expo-constants": "~57.0.18",
+    "expo-dev-client": "~57.0.21",
+    "expo-document-picker": "~57.0.3",
+    "expo-file-system": "~57.0.7",
+    "expo-font": "~57.0.4",
+    "expo-linking": "~57.0.13",
+    "expo-notifications": "~57.0.25",
+    "expo-router": "~57.0.30",
+    "expo-secure-store": "~57.0.4",
+    "expo-sharing": "~57.0.25",
+    "expo-splash-screen": "~57.0.11",
+    "expo-status-bar": "~57.0.1",
+    "expo-updates": "~57.0.28",
+    "lucide-react-native": "^1.46.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-qrcode-svg": "^6.3.24",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "^0.21.2",
+    "socket.io-client": "4.8.1"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "prettier": "^3.9.6",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "face:assets": "node scripts/prepare-face-assets.mjs",
+    "prestart": "npm run face:assets",
+    "preweb": "npm run face:assets",
+    "preexport:web": "npm run face:assets",
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "test": "node --test test/*.test.cjs",
+    "test:shared": "node --test --test-concurrency=1 test/shared-*.integration.cjs",
+    "typecheck": "tsc --noEmit",
+    "export:web": "expo export --platform web",
+    "export:android": "expo export --platform android --output-dir dist-android",
+    "build:android:local": "expo run:android"
+  },
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-camera"
+        ]
+      }
+    }
+  }
+}

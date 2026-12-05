@@ -5,7 +5,7 @@ import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
-import { ActivityIndicator, View, Platform, StyleSheet } from 'react-native';
+import { ActivityIndicator, Text, View, Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DemoProvider, useDemo } from '../src/state';
 import { colors } from '../src/theme';
@@ -41,17 +41,22 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
 
 function RootContent({ fontsReady }: { fontsReady: boolean }) {
   const { accessToken, authError, authLoading, restoreSession, t } = useDemo();
-  if (!fontsReady || authLoading)
-    return (
-      <View style={s.loading}>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
   return (
     <View style={s.outer}>
       <View style={s.app}>
         <StatusBar style="dark" />
-        {authError ? (
+        {!fontsReady || authLoading ? (
+          <View style={s.loading}>
+            <Logo size={56} />
+            <Text accessibilityRole="header" style={s.loadingTitle}>GarantiyAid</Text>
+            <View style={s.loadingStatus}>
+              <ActivityIndicator accessible={false} size="small" color={colors.primary} />
+              <Text accessibilityLiveRegion="polite" style={s.loadingMessage}>
+                {t('Starting the app…', 'Giandam ang app…')}
+              </Text>
+            </View>
+          </View>
+        ) : authError ? (
           <Page header={false} contentStyle={s.sessionError}>
             <Logo size={50} halo />
             <Txt variant="title" style={{ textAlign: 'center' }}>
@@ -92,8 +97,14 @@ const s = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 12,
+    paddingHorizontal: 24,
     backgroundColor: colors.surface,
   },
+  // Use the system font here so the startup screen can render before Inter loads.
+  loadingTitle: { color: colors.navy, fontSize: 26, fontWeight: '700', letterSpacing: -0.5, textAlign: 'center' },
+  loadingStatus: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8 },
+  loadingMessage: { color: colors.muted, fontSize: 15, textAlign: 'center' },
   outer: {
     flex: 1,
     alignItems: 'center',

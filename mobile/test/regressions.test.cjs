@@ -22,8 +22,10 @@ function loadSource(file, mocks, globals = {}) {
       if (name === './document-preview') return { DocumentPreview: 'DocumentPreview' };
       if (name === './notification-settings') return { NotificationSettings: 'NotificationSettings' };
       if (name === './phone-alerts') return { PhoneAlerts: 'PhoneAlerts' };
+      if (name === './password-auth') return { EmailLogin: 'EmailLogin', EmailReset: 'EmailReset', EmailSetup: 'EmailSetup', ChangePassword: 'ChangePassword' };
       if (name === '../barangay-picker') return { BarangayPicker: 'BarangayPicker' };
       if (name === '../birth-date-picker') return { BirthDatePicker: 'BirthDatePicker' };
+      if (name === '../phone' || name === './phone') return loadSource('phone.ts', {}, { process: { env: {} } });
       assert.ok(name in mocks, `Unexpected import: ${name}`);
       return mocks[name];
     },
@@ -340,7 +342,7 @@ test('a stale screen reset callback cannot clear a replacement account', async (
 test('named document selection preserves failed input and locks the original requirement during correction in EN and BS', async () => {
   for (const language of ['en', 'bs']) {
     let cursor = 0, effect, response = deferred(), sent, writes = 0; const slots = [];
-    const state = { beneficiary: beneficiary('owner'), documents: [], documentsLoading: false, documentsError: false,
+    const state = { accessToken: 'owner-token', beneficiary: beneficiary('owner'), documents: [], documentsLoading: false, documentsError: false,
       t: (en, bs) => language === 'en' ? en : bs, refreshDocuments: async () => {},
       submitDocument: async (file, docType, replacement, documentName) => { writes++; sent = { file, docType, replacement, documentName }; return response.promise; } };
     const components = new Proxy({}, { get: (_, key) => String(key) });
@@ -768,7 +770,7 @@ test('the latest wallet refresh wins over stale success, failure and unauthorize
 test('Home, schedule and enrollment screens render shared records and honest states in both languages', () => {
   let page = 'enrollment-status', refreshes = 0;
   const state = {
-    name: 'Test beneficiary', faceEnrolled: true, notifications: [], overview: null,
+    accessToken: 'owner-token', name: 'Test beneficiary', faceEnrolled: true, notifications: [], overview: null,
     overviewLoading: true, overviewError: false, t: (en) => en,
     refreshOverview: async () => { refreshes++; },
   };
@@ -1120,7 +1122,7 @@ for (const platform of ['web', 'android']) {
         async arrayBuffer() { if (unreadable) throw new Error('No access'); return bytes; }
       } },
     }, {
-      process: { env: {} }, AbortController, setTimeout, clearTimeout,
+      process: { env: { EXPO_PUBLIC_API_URL: 'http://127.0.0.1:3000' } }, AbortController, setTimeout, clearTimeout,
       fetch: async (_url, init) => {
         requests++;
         assert.equal(init.method, 'POST');
@@ -1404,7 +1406,7 @@ function claimPassScreen(issueClaimPass) {
         if (previous && deps.every((value, i) => Object.is(value, previous.deps[i]))) return;
         pendingEffects.push(() => { previous?.cleanup?.(); slots[index] = { deps, cleanup: effect() }; });
       } },
-    'react-native': {}, 'expo-router': { useLocalSearchParams: () => ({ page: 'qr-pass' }),
+    'react-native': {}, 'expo-router': { Redirect: 'Redirect', useLocalSearchParams: () => ({ page: 'qr-pass' }),
       router: { replace: (route) => { destination = route; } } },
     'expo-document-picker': {}, 'react-native-qrcode-svg': 'QRCode', 'lucide-react-native': components,
     '../components': components, '../state': { useDemo: () => state },
@@ -1415,7 +1417,12 @@ function claimPassScreen(issueClaimPass) {
     clearInterval: (id) => timers.delete(id) });
   const render = () => {
     cursor = 0;
-    const tree = source.DetailScreen().children[0].children[0].type();
+    const route = source.DetailScreen();
+    if (route.type === 'Redirect') {
+      for (const slot of slots) slot?.cleanup?.();
+      return route;
+    }
+    const tree = route.children[0].children[0].type();
     for (const effect of pendingEffects.splice(0)) effect();
     return tree;
   };
@@ -1523,7 +1530,7 @@ test('the profile form retains failed edits, prevents double saves, and sends on
   let response = deferred(), writes = 0, sent, cursor = 0, loadAreas;
   const slots = [];
   const state = {
-    beneficiary: { ...beneficiary('owner'), middleName: 'Test', birthDate: '1990-01-01', sex: 'female',
+    accessToken: 'owner-token', beneficiary: { ...beneficiary('owner'), middleName: 'Test', birthDate: '1990-01-01', sex: 'female',
       address: '12 Old Street', barangayId: 'old', isVerified: true, status: 'active' },
     t: (en) => en,
     saveProfile: async (input) => {
@@ -1598,7 +1605,7 @@ test('document selection, uploading, failure retry, and received status follow s
   let selection = { canceled: true };
   const slots = [];
   const state = {
-    beneficiary: beneficiary('owner'), documents: null, documentsLoading: true, documentsError: false,
+    accessToken: 'owner-token', beneficiary: beneficiary('owner'), documents: null, documentsLoading: true, documentsError: false,
     t: (en) => en, refreshDocuments: async () => {},
     submitDocument: async (file, docType, replacesDocumentId) => {
       writes++; sent = { file, docType, replacesDocumentId };

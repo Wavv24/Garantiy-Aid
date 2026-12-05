@@ -1,5 +1,7 @@
 # Shared staff-backend integration
 
+For the current team backend at `ef3c4a7`, use [the V5 setup and combined patch](team-backend-v5.md). The instructions below apply to the older V4 checkout. Use the patch for your backend version.
+
 Updated on November 9, 2026 to staff frontend `f6dfcdf` (FRONTEND 4.0) and backend `42b4552` (BACKEND v4.0). The existing frontend directory remains `.tmp/web-integration-review-20261030/frontend`; the backend remains `shared-backend/`, now on local branch `feat/mobile-web-v4-integration`. Both upstream repositories remain separate from this mobile repository. Private environment values, mobile secrets, existing accounts and uploaded files are preserved; a private data snapshot and the previous backend work are retained under `.tmp/v4-update-20261109/` and in the backend's stash.
 
 Use [mobile-v4.patch](../../integrations/shared-backend/mobile-v4.patch) directly on backend `42b4552`. It includes all four mobile phases plus compatibility with the upstream transaction adapter, UPLOAD_ROOT, named/removed documents, physical-package rules and QR_OR_BIOMETRIC. Do not also apply the older phase patches to version 4. Source updates do not import the teammate's database or connect to a hosted backend. The local extension has not been pushed or merged into the teammate's repositories.
@@ -36,6 +38,8 @@ Phase 12 adds [mobile-notification-preferences.patch](../../integrations/shared-
 
 Phase 13 adds [mobile-push-notifications.patch](../../integrations/shared-backend/mobile-push-notifications.patch) after the preferences patch. It provides a per-session Android push opt-in (`GET/PUT/DELETE /beneficiaries/me/push-device`) with encrypted tokens, one owner per device, and deletion on logout. Staff transactions that already create automatic IN_APP notices also write outbox rows. An in-process dispatcher sends generic EN/BS alerts through Expo only after the staff transaction commits, outside any database transaction. Delivery is at most once, with backoff on retryable failures, and `DeviceNotRegistered` disables the device. The additive migration creates two tables. There is no new backend dependency, Redis requirement or staff frontend change; mobile adds SDK-compatible `expo-notifications`. Push stays off until `MOBILE_PUSH_MODE=EXPO`, and real delivery needs the account setup in [Android phone alerts](push-notifications.md).
 
+The account-security brief adds [mobile-password-auth.patch](../../integrations/shared-backend/mobile-password-auth.patch) after the push patch. It adds optional beneficiary email sign-in, verification, password change and recovery to the existing shared auth and profile. See the [Phase 2 implementation report](phase-2-account-security.md) for the migration, provider setup, and verification.
+
 ```powershell
 git switch -c feat/mobile-beneficiary-auth 42b4552
 git apply --check C:\Users\Ronan\Documents\Garantiy-Aid\integrations\shared-backend\mobile-v4.patch
@@ -58,6 +62,8 @@ git apply --check C:\Users\Ronan\Documents\Garantiy-Aid\integrations\shared-back
 git apply C:\Users\Ronan\Documents\Garantiy-Aid\integrations\shared-backend\mobile-notification-preferences.patch
 git apply --check C:\Users\Ronan\Documents\Garantiy-Aid\integrations\shared-backend\mobile-push-notifications.patch
 git apply C:\Users\Ronan\Documents\Garantiy-Aid\integrations\shared-backend\mobile-push-notifications.patch
+git apply --check C:\Users\Ronan\Documents\Garantiy-Aid\integrations\shared-backend\mobile-password-auth.patch
+git apply C:\Users\Ronan\Documents\Garantiy-Aid\integrations\shared-backend\mobile-password-auth.patch
 npm ci
 npx prisma generate
 npx prisma migrate deploy

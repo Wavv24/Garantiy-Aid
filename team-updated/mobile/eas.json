@@ -1,0 +1,50 @@
+{
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal",
+      "environment": "preview",
+      "channel": "preview",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "lan-apk": {
+      "distribution": "internal",
+      "channel": "lan-apk",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://backend-production-9a4c012a.up.railway.app",
+        "ALLOW_HTTP_API": "1"
+      }
+    },
+    "shared-apk": {
+      "distribution": "internal",
+      "channel": "shared-apk",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-production-7b41.up.railway.app/api/v1/mobile",
+        "TEST_RUNTIME_VERSION": "shared-apk-3"
+      }
+    },
+    "shared-apk-arm64": {
+      "distribution": "internal",
+      "channel": "shared-apk",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-production-7b41.up.railway.app/api/v1/mobile",
+        "TEST_RUNTIME_VERSION": "shared-apk-3",
+        "ANDROID_ABIS": "arm64-v8a"
+      }
+    }
+  }
+}

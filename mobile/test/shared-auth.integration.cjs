@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
 const { tmpdir } = require('node:os');
 
 test('the real mobile API shares accounts, schedules, QR verification, releases, ledger history, documents, and logout with staff', async () => {
-  const shared = path.resolve(__dirname, '../../shared-backend');
+  const shared = path.resolve(process.env.GARANTIYAID_SHARED_BACKEND_DIR || path.join(__dirname, '../../shared-backend'));
   assert.ok(fs.existsSync(path.join(shared, '.env')), 'Prepare the shared-backend checkout, private .env, and migrated test database using docs/shared-backend-integration.md.');
   require(path.join(shared, 'node_modules/dotenv')).config({ path: path.join(shared, '.env'), quiet: true });
   process.env.AUTH_RATE_LIMIT_PER_15_MINUTES = '100';

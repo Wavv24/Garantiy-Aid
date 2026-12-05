@@ -383,12 +383,13 @@ test('a notification opened from an alert is loaded once through the current acc
     refreshNotifications: () => { refreshes++; return waiting.promise; }, markRead: async () => true, t: (en) => en };
   const components = new Proxy({}, { get: (_, key) => String(key) });
   const source = loadSource('screens/details.tsx', {
+    '../phone': {},
     react: runtime.react, 'react-native': { StyleSheet: { create: (styles) => styles } },
     'expo-router': { useLocalSearchParams: () => ({ page: 'notification-details', id: NOTICE }) },
     'lucide-react-native': components, '../components': components, '../state': { useDemo: () => state, peso: String },
     '../api': {}, '../format': { formatDateTime: (value) => value }, '../theme': { colors: {}, fonts: {} },
     'expo-document-picker': {}, 'react-native-qrcode-svg': 'QRCode', './main': { s: {} },
-    './biometrics': {}, './support': {}, './document-checklist': {}, './document-preview': {}, './notification-settings': {}, '../barangay-picker': {},
+    './biometrics': {}, './support': {}, './document-checklist': {}, './document-preview': {}, './notification-settings': {}, './password-auth': {}, '../barangay-picker': {},
   });
   const content = () => JSON.stringify(runtime.render(() => source.DetailScreen().children[0].children[0].type()));
   content(); runtime.flush();

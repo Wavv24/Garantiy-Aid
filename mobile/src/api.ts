@@ -3,7 +3,7 @@ import type { DocumentPickerAsset } from 'expo-document-picker';
 
 const configuredUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
 export const API_URL =
-  configuredUrl ?? (Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://127.0.0.1:3000');
+  configuredUrl ?? (Platform.OS === 'android' ? 'http://10.0.2.2:4000/api/v1/mobile' : 'http://127.0.0.1:4000/api/v1/mobile');
 export const IS_SHARED_BACKEND = API_URL.endsWith('/api/v1/mobile');
 
 export class ApiRequestError extends Error {
@@ -68,6 +68,7 @@ export type Beneficiary = {
   address: string;
   barangayId: string;
   contactNumber: string;
+  signInEmail?: string | null;
   isVerified: boolean;
   status: string;
 };
@@ -300,17 +301,46 @@ export async function verifyOtp(
 ) {
   return (
     await request<{
-      data: {
-        accessToken: string;
-        tokenType: 'Bearer';
-        expiresAt: string;
-        beneficiary: Beneficiary;
-      };
+      data: MobileSession;
     }>('/auth/otp/verify', {
       method: 'POST',
       body: JSON.stringify({ contactNumber, purpose, code }),
     })
   ).data;
+}
+
+type MobileSession = {
+  accessToken: string;
+  tokenType: 'Bearer';
+  expiresAt: string;
+  beneficiary: Beneficiary;
+};
+
+function accountPost<T>(path: string, input: object, token?: string, timeout?: number) {
+  return request<T>(`/auth/${path}`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  }, timeout);
+}
+
+export async function loginWithEmail(email: string, password: string) {
+  return (await accountPost<{ data: MobileSession }>('password/login', { email, password })).data;
+}
+export async function sendEmailVerification(token: string, email: string) {
+  await accountPost('email/request', { email }, token, 25_000);
+}
+export async function verifySignInEmail(token: string, email: string, code: string, password: string) {
+  return (await accountPost<{ data: Beneficiary }>('email/verify', { email, code, password }, token)).data;
+}
+export async function changePassword(token: string, currentPassword: string, password: string) {
+  await accountPost('password/change', { currentPassword, password }, token);
+}
+export async function requestPasswordReset(email: string) {
+  await accountPost('password/reset/request', { email });
+}
+export async function resetPassword(email: string, code: string, password: string) {
+  await accountPost('password/reset', { email, code, password });
 }
 
 export async function logout(accessToken: string) {

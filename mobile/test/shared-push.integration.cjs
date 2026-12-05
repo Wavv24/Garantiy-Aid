@@ -11,7 +11,7 @@ const { pathToFileURL } = require('node:url');
 // Real mobile API module + real staff routes on the isolated test database. A fake Expo sender stands
 // in for the provider: this proves registration, post-commit queueing and logout, not phone delivery.
 test('a real staff enrollment approval alerts the opted-in phone once after commit, and logout stops alerts', async () => {
-  const shared = path.resolve(__dirname, '../../shared-backend');
+  const shared = path.resolve(process.env.GARANTIYAID_SHARED_BACKEND_DIR || path.join(__dirname, '../../shared-backend'));
   assert.ok(fs.existsSync(path.join(shared, '.env')), 'Prepare the shared-backend checkout and migrated test database using docs/shared-backend-integration.md.');
   require(path.join(shared, 'node_modules/dotenv')).config({ path: path.join(shared, '.env'), quiet: true });
   process.env.AUTH_RATE_LIMIT_PER_15_MINUTES = '100';
